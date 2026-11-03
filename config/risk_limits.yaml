@@ -1,0 +1,14 @@
+# Limites de risque appliquees par le Risk Manager (regles codees, non contournables par un agent).
+# Toute modification doit etre faite par un humain ; elle est journalisee dans l'audit.
+max_drawdown: 0.25            # perte max depuis un sommet (25 %)
+var_95_daily: 0.03            # VaR historique 95 % a 1 jour (3 % du capital)
+es_975_daily: 0.045           # Expected Shortfall 97,5 % a 1 jour
+annual_volatility: 0.30       # volatilite annualisee maximale
+max_gross_leverage: 1.5       # somme des |poids|
+max_single_weight: 0.35       # concentration maximale sur un actif
+max_annual_turnover: 25.0     # rotation annuelle maximale (x capital)
+min_oos_sharpe: 0.0           # Sharpe hors echantillon minimal pour etre accepte
+max_stress_loss: 0.35         # perte maximale tolere dans un scenario de stress
+paper:
+  max_order_notional: 250000
+  max_daily_orders: 200

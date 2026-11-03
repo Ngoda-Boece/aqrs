@@ -1,0 +1,11 @@
+# Permissions par agent : outils autorises. Un appel hors liste est refuse et journalise.
+orchestrator:  [workflow.*, audit.read, experiments.*]
+market_data:   [data.fetch, data.validate, data.store, data.read]
+macro:         [data.read, macro.*]
+fundamental:   [data.read, fundamental.*]
+technical:     [data.read, indicators.*]
+quant:         [data.read, indicators.*, stats.*, backtest.run, experiments.log]
+ml:            [data.read, ml.*, experiments.log]
+portfolio:     [data.read, portfolio.*, backtest.run]
+risk:          [data.read, risk.*, risk.veto]
+compliance:    [data.read, audit.*, compliance.*, experiments.read]

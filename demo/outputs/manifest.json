@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "data_source": "SYNTHETIC",
+  "items": {
+    "dataset": "987209c1a0ee464c2132473ff3196e927c369eda50ac62ed18e93083bb27e5bb",
+    "ml": "4f0bced594da37a393aee3a7eeb5c4415e4473f2b36107012d8a142ae72adf77",
+    "paper_final_equity": 968677.1986,
+    "portfolio_equal_weight": "1aca8cf4502764bf1dbfa02591e1544da87c49ddf732f355f1670dd7851d1a9a",
+    "portfolio_hrp": "69e17afb9c5468eb6fc37da545e55eb99657c66f20b2d767c7a1bab57f098800",
+    "portfolio_max_sharpe": "cd5e32e028b605244f30bd71ac0d3577d16b3ea9022f43c18d2821ad95389fcd",
+    "portfolio_min_variance": "da6642b6ec0527647565e7990cda92aa186ac0ce7ea3451eb739b50b4e96924e",
+    "portfolio_risk_parity": "e1c7ab868f900fe19ad102bb07d06431809fc9c1d487dcd046d89ddc0ff50f48",
+    "regimes": "21a94aecf26dc7dec94cfb3ff56bf140caf68610a1b86991d347d1f3e9e3ce91",
+    "study_cointegration": "56ec167b4d3b6501c1a87534d8261f1c539024969667643db0c3567438f16943",
+    "study_cointegration_full_size": "892a043bd612055b958adcd060cc07fe7abd8182a8ad037add9174152be77dc6",
+    "study_lookahead_trap": "a60fdab80cc1ce56c9bcc33532ce54dc162786644230d9cb8098189fc97bef67",
+    "study_mean_reversion": "d752da5aa4b89cc21156d4c552f747948fee0e3d0b80dfe9d18cfdd03035760c",
+    "study_momentum": "65d280c4c83ddec9aee976c33fe380f30642adb0f426a86ac0ff12e2c2d78cf2"
+  },
+  "fingerprint": "b5b3752754c8cd171c846d47acd45808765c8fb87b5a5fd165a083c471df7d3a"
+}

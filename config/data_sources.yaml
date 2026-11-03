@@ -1,0 +1,6 @@
+default: synthetic
+sources:
+  synthetic: {enabled: true, seed: 42}
+  yahoo:     {enabled: true, cache_dir: data_cache/yahoo, requires_network: true}
+  fred:      {enabled: true, cache_dir: data_cache/fred, requires_network: true}
+  csv:       {enabled: true}

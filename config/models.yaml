@@ -1,0 +1,43 @@
+# Registre des modeles IA locaux. Les capacites sont declarees ici puis verifiees par la sonde (aqrs models probe).
+# Aucun modele n'est telecharge par AQRS : seuls les modeles deja presents sont utilises.
+providers:
+  ollama:
+    kind: ollama
+    base_url: ${OLLAMA_BASE_URL:-http://127.0.0.1:11434}
+    timeout_s: 300
+  lmstudio:
+    kind: openai_compat
+    base_url: ${LMSTUDIO_BASE_URL:-http://127.0.0.1:1234/v1}
+    timeout_s: 240
+  none:
+    kind: null
+
+models:
+  qwen3.5-pi:        {provider: ollama,   name: "qwen3.5-pi:latest", params_b: 9.7, ram_gb: 6.2, context: 32768, capabilities: [reasoning, synthesis, json, french], think_param: true}
+  qwen3.5-2b:        {provider: ollama,   name: "qwen3.5:2b",        params_b: 2.3, ram_gb: 2.6, context: 8192,  capabilities: [json, classification, french], think_param: true}
+  qwen3.5-0.8b:      {provider: ollama,   name: "qwen3.5:0.8b",      params_b: 0.8, ram_gb: 1.2, context: 4096,  capabilities: [json, classification], think_param: true}
+  qwen2.5-coder-3b:  {provider: ollama,   name: "qwen2.5-coder:3b",  params_b: 3.1, ram_gb: 1.8, context: 8192,  capabilities: [code, json]}
+  deepseek-coder-6.7b: {provider: ollama, name: "DeepSeek-Coder:6.7B", params_b: 7.0, ram_gb: 3.6, context: 8192, capabilities: [code]}
+  deepseek-r1-14b:   {provider: ollama,   name: "deepseek-r1:14b",   params_b: 14.8, ram_gb: 8.4, context: 8192, capabilities: [reasoning, math], on_demand: true}
+  gemma3-1b:         {provider: ollama,   name: "gemma3:1b",         params_b: 1.0, ram_gb: 0.8, context: 4096,  capabilities: [classification]}
+  ministral-3b:      {provider: lmstudio, name: "mistralai/ministral-3-3b", params_b: 3.0, ram_gb: 2.5, context: 8192, capabilities: [json, reasoning, french]}
+  lms-qwen3.5-2b:    {provider: lmstudio, name: "qwen/qwen3.5-2b",   params_b: 2.3, ram_gb: 2.6, context: 8192,  capabilities: [json, french]}
+  gpt-oss-20b:       {provider: lmstudio, name: "openai/gpt-oss-20b", params_b: 20.0, ram_gb: 12.0, context: 8192, capabilities: [reasoning, code], on_demand: true}
+  none:              {provider: none,     name: "deterministic-templates", params_b: 0, ram_gb: 0, context: 0, capabilities: [json, synthesis, classification, reasoning, code, french]}
+
+# Affectation par agent : chaine de repli (premier disponible gagne ; "none" = mode sans IA, toujours disponible)
+agents:
+  orchestrator:   [qwen3.5-pi, qwen3.5-2b, none]
+  market_data:    [qwen3.5-2b, qwen3.5-0.8b, none]
+  macro:          [qwen3.5-pi, qwen3.5-2b, none]
+  fundamental:    [qwen3.5-pi, qwen3.5-2b, none]
+  technical:      [qwen3.5-2b, none]
+  quant:          [qwen3.5-pi, qwen2.5-coder-3b, none]
+  ml:             [qwen2.5-coder-3b, qwen3.5-2b, none]
+  portfolio:      [qwen3.5-2b, none]
+  risk:           [ministral-3b, qwen3.5-2b, none]     # famille independante (Mistral) pour le controle
+  compliance:     [qwen3.5-2b, none]
+
+# Couts : modeles locaux = 0 EUR. Le champ permet de suivre un futur fournisseur payant.
+cost_per_1k_tokens_eur: {default: 0.0}
+quarantine_minutes: 5

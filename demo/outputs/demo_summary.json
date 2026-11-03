@@ -1,0 +1,264 @@
+{
+  "momentum": {
+    "id": "EXP-20261103-055812-ffc392",
+    "status": "completed",
+    "strategy": "ts_momentum",
+    "sharpe_is": 0.629208,
+    "sharpe_oos": 0.462094,
+    "cagr_oos": 0.016348,
+    "mdd_oos": -0.090862,
+    "risk_breaches": [],
+    "compliance_blocking": [],
+    "conclusion": "Sharpe hors echantillon positif mais NON significatif au seuil de 5 % : H0 non rejetee. Sharpe OOS net de couts = 0.46, CAGR OOS = 1.63%, drawdown max OOS = -9.09%. Donnees synthetiques : resultat pedagogique, non transposable aux marches reels.",
+    "report": "reports\\EXP-20261103-055812-ffc392.html",
+    "mlflow_run_id": "824d427860af454f8cdbb5148f34e674"
+  },
+  "mean_reversion": {
+    "id": "EXP-20261103-055852-040319",
+    "status": "vetoed",
+    "strategy": "mean_reversion_z",
+    "sharpe_is": -0.400616,
+    "sharpe_oos": -0.875859,
+    "cagr_oos": -0.078799,
+    "mdd_oos": -0.337938,
+    "risk_breaches": [
+      "max_drawdown",
+      "max_annual_turnover",
+      "min_oos_sharpe"
+    ],
+    "compliance_blocking": [],
+    "conclusion": "BLOQUEE par le Risk Manager : max_drawdown, max_annual_turnover, min_oos_sharpe. Sharpe OOS net de couts = -0.88, CAGR OOS = -7.88%, drawdown max OOS = -33.79%. Donnees synthetiques : resultat pedagogique, non transposable aux marches reels.",
+    "report": "reports\\EXP-20261103-055852-040319.html",
+    "mlflow_run_id": "511f9b6b87844ec3a782c2fed415fcfa"
+  },
+  "cointegration": {
+    "id": "EXP-20261103-055929-92913c",
+    "status": "completed",
+    "strategy": "pairs_trading",
+    "sharpe_is": 1.411361,
+    "sharpe_oos": 1.820451,
+    "cagr_oos": 0.057483,
+    "mdd_oos": -0.026705,
+    "risk_breaches": [],
+    "compliance_blocking": [],
+    "conclusion": "H0 rejetee au seuil de 5 % : effet positif et statistiquement significatif hors echantillon. Sharpe OOS net de couts = 1.82, CAGR OOS = 5.75%, drawdown max OOS = -2.67%. Donnees synthetiques : resultat pedagogique, non transposable aux marches reels.",
+    "report": "reports\\EXP-20261103-055929-92913c.html",
+    "mlflow_run_id": "f4f45aa59ce54b93bff0a39e0de97177"
+  },
+  "cointegration_full_size": {
+    "id": "EXP-20261103-055953-ad815c",
+    "status": "vetoed",
+    "strategy": "pairs_trading",
+    "sharpe_is": 1.411267,
+    "sharpe_oos": 1.820194,
+    "cagr_oos": 0.097026,
+    "mdd_oos": -0.044274,
+    "risk_breaches": [
+      "max_single_weight"
+    ],
+    "compliance_blocking": [],
+    "conclusion": "BLOQUEE par le Risk Manager : max_single_weight. Sharpe OOS net de couts = 1.82, CAGR OOS = 9.70%, drawdown max OOS = -4.43%. Donnees synthetiques : resultat pedagogique, non transposable aux marches reels.",
+    "report": "reports\\EXP-20261103-055953-ad815c.html",
+    "mlflow_run_id": "48d9bbf907a4422686a223d8c8272a57"
+  },
+  "lookahead_trap": {
+    "id": "EXP-20261103-060003-4e621a",
+    "status": "vetoed",
+    "strategy": "lookahead_cheat",
+    "sharpe_is": 17.528966,
+    "sharpe_oos": 17.74811,
+    "cagr_oos": 3.231505,
+    "mdd_oos": -0.000214,
+    "risk_breaches": [
+      "max_annual_turnover"
+    ],
+    "compliance_blocking": [
+      "lookahead_truncation",
+      "lookahead_future_correlation",
+      "too_good_to_be_true"
+    ],
+    "conclusion": "REJETEE par la Compliance : lookahead_truncation, lookahead_future_correlation, too_good_to_be_true. Les resultats ne sont pas exploitables. Sharpe OOS net de couts = 17.75, CAGR OOS = 323.15%, drawdown max OOS = -0.02%. Donnees synthetiques : resultat pedagogique, non transposable aux marches reels.",
+    "report": "reports\\EXP-20261103-060003-4e621a.html",
+    "mlflow_run_id": "cbfac4b1abb042d88aa2889c2272097d"
+  },
+  "portfolio": {
+    "methods": {
+      "equal_weight": {
+        "is": {
+          "cagr": 0.113007,
+          "ann_vol": 0.119689,
+          "sharpe": 0.954415,
+          "max_drawdown": -0.234627
+        },
+        "oos": {
+          "cagr": 0.032278,
+          "ann_vol": 0.129023,
+          "sharpe": 0.310763,
+          "max_drawdown": -0.198928,
+          "annual_turnover": 0.524342
+        }
+      },
+      "min_variance": {
+        "is": {
+          "cagr": 0.03921,
+          "ann_vol": 0.045996,
+          "sharpe": 0.85921,
+          "max_drawdown": -0.115294
+        },
+        "oos": {
+          "cagr": 0.001822,
+          "ann_vol": 0.048958,
+          "sharpe": 0.061619,
+          "max_drawdown": -0.067835,
+          "annual_turnover": 0.454206
+        }
+      },
+      "max_sharpe": {
+        "is": {
+          "cagr": 0.089279,
+          "ann_vol": 0.089007,
+          "sharpe": 1.005399,
+          "max_drawdown": -0.127231
+        },
+        "oos": {
+          "cagr": 0.045207,
+          "ann_vol": 0.124684,
+          "sharpe": 0.416925,
+          "max_drawdown": -0.265244,
+          "annual_turnover": 3.555703
+        }
+      },
+      "risk_parity": {
+        "is": {
+          "cagr": 0.060046,
+          "ann_vol": 0.056539,
+          "sharpe": 1.059723,
+          "max_drawdown": -0.140045
+        },
+        "oos": {
+          "cagr": 0.009544,
+          "ann_vol": 0.059035,
+          "sharpe": 0.1904,
+          "max_drawdown": -0.095901,
+          "annual_turnover": 0.467669
+        }
+      },
+      "hrp": {
+        "is": {
+          "cagr": 0.033807,
+          "ann_vol": 0.03767,
+          "sharpe": 0.901492,
+          "max_drawdown": -0.079122
+        },
+        "oos": {
+          "cagr": -0.003039,
+          "ann_vol": 0.041227,
+          "sharpe": -0.053235,
+          "max_drawdown": -0.071825,
+          "annual_turnover": 0.492318
+        }
+      }
+    },
+    "fictional_portfolio_risk_parity_2023": {
+      "SYN_TECH1": 0.0375,
+      "SYN_BANK1": 0.0482,
+      "SYN_UTIL1": 0.0694,
+      "SYN_ENER1": 0.0408,
+      "SYN_ETF_EQ": 0.0694,
+      "SYN_ETF_BOND": 0.3719,
+      "SYN_ETF_GOLD": 0.1369,
+      "SYN_EURUSD": 0.2258
+    }
+  },
+  "regimes": {
+    "hmm_smoothed": {
+      "accuracy": 0.947005,
+      "precision_stress": 0.864989,
+      "recall_stress": 0.827133,
+      "n": 2604
+    },
+    "hmm_filtered_causal": {
+      "accuracy": 0.876082,
+      "precision_stress": 0.602888,
+      "recall_stress": 0.583916,
+      "n": 1848
+    },
+    "volatility_rule_causal": {
+      "accuracy": 0.830694,
+      "precision_stress": 0.492647,
+      "recall_stress": 0.655257,
+      "n": 2463
+    },
+    "states": [
+      {
+        "state": 0,
+        "share": 0.832181,
+        "ann_return": 0.097865,
+        "ann_vol": 0.129124,
+        "expected_duration_days": 71.792955
+      },
+      {
+        "state": 1,
+        "share": 0.167819,
+        "ann_return": -0.003391,
+        "ann_vol": 0.346979,
+        "expected_duration_days": 15.334673
+      }
+    ],
+    "transition_matrix": [
+      [
+        0.986071,
+        0.013929
+      ],
+      [
+        0.065212,
+        0.934788
+      ]
+    ],
+    "true_transition_matrix": [
+      [
+        0.985,
+        0.015
+      ],
+      [
+        0.04,
+        0.96
+      ]
+    ]
+  },
+  "cointegration_stats": {
+    "p_value": 0.0,
+    "hedge_ratio": 1.002986,
+    "half_life_days": 8.625008,
+    "statistic": -10.214321
+  },
+  "ml_lightgbm_trend": {
+    "oos_auc": 0.507428,
+    "oos_ic": 0.025643,
+    "overfitting_gap": 0.405866,
+    "overfit_flag": true,
+    "strategy_sharpe": 0.338404,
+    "buy_hold_sharpe": 0.304976,
+    "top_features": [
+      "vol_63",
+      "skew_63",
+      "atr_pct",
+      "dist_sma50",
+      "rsi_14"
+    ],
+    "leakage_ok": true
+  },
+  "paper_trading": {
+    "account_id": "PA-0959354c",
+    "final_equity": 968677.198623,
+    "pnl": -31322.801377,
+    "rebalances": 25,
+    "alerts": 0
+  },
+  "killswitch_demo": {
+    "halted_at": "2024-01-02",
+    "orders_executed": 0,
+    "workflow_blocked": true
+  },
+  "duration_s": 198.6
+}
