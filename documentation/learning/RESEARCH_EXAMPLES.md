@@ -195,7 +195,7 @@ Tous les indicateurs « disent » que la stratégie est extraordinaire.
 ## Comment refaire ces études
 
 ```powershell
-cd C:\Users\HP\projects\Autonomous-Quant-Research-System\backend
+cd backend   # depuis la racine du dépôt
 uv run aqrs demo                                   # tout, environ 2 à 3 minutes
 uv run aqrs research "Le momentum est-il rentable ?" --strategy ts_momentum
 uv run aqrs research "La paire est-elle cointégrée ?" --strategy pairs_trading --split 2020-01-01

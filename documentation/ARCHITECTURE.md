@@ -4,7 +4,7 @@
 
 | Élément | Constat |
 |---|---|
-| Dossier projets | `C:\Users\HP\projects\` (20 projets et livrables existants, aucun modifié) |
+| Dossier projets | dossier de projets de l'auteur (20 projets et livrables existants, aucun modifié) |
 | Matériel | i7-1355U (10 cœurs / 12 threads), 16 Go de RAM (2 à 6 Go libres selon le moment), GPU MX570 2 Go (inutilisable pour l'entraînement), 128 Go libres |
 | Outils | Python 3.11 à 3.14 via uv 0.12, Node 22.23, Docker 28.5 (8 Go alloués), Git 2.53, ffmpeg |
 | Ports déjà pris | 11434 (Ollama), 1234 (LM Studio), 8000 et 5000 (python), 5433 (Postgres de CareerOS) |
