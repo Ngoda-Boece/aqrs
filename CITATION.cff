@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use AQRS, please cite it as below."
+title: "AQRS: Autonomous Quant Research System"
+abstract: "A quantitative research lab run by local AI agents (LangGraph, 13 steps). LLMs choose and comment; every number comes from tested code. Synthetic data and paper trading only."
+type: software
+authors:
+  - family-names: "Ngoda Lontsi"
+    given-names: "Ael Boece"
+    alias: "Ngoda-Boece"
+    website: "https://ngoda-boece.pages.dev/en/"
+repository-code: "https://github.com/Ngoda-Boece/aqrs"
+license: Apache-2.0
+version: "0.1.0"
+date-released: "2026-12-06"
+keywords: [quantitative-finance, backtesting, multi-agent, langgraph, local-llm, ollama, research-reproducibility]

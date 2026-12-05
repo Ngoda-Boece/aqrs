@@ -1,6 +1,6 @@
 # Guide d'utilisation d'AQRS
 
-Commandes PowerShell, depuis `C:\Users\HP\projects\Autonomous-Quant-Research-System`.
+Commandes PowerShell, depuis la racine du dépôt (`aqrs/`).
 
 ## 1. Installation (déjà faite sur ce PC)
 
