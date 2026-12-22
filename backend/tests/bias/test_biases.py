@@ -55,7 +55,8 @@ def test_ml_folds_are_purged():
         assert fold.train_idx.max() < fold.test_idx.min()
         gap = idx.get_loc(fold.test_idx.min()) - idx.get_loc(fold.train_idx.max()) - 1
         assert gap >= 10
-        assert C.leakage_check(fold.train_idx, fold.test_idx, 5, 5).passed
+        chk = C.leakage_check(fold.train_idx, fold.test_idx, 5, 5, full_index=idx)
+        assert chk.passed and chk.value == gap  # l'ecart est mesure, pas seulement annonce
 
 
 def test_leakage_check_flags_overlap():

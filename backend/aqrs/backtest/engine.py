@@ -22,7 +22,10 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+from ..core.logs import get_logger
 from . import metrics as M
+
+log = get_logger("backtest.engine")
 
 
 @dataclass
@@ -64,6 +67,7 @@ class BacktestResult:
     config: BacktestConfig
     benchmark: pd.Series | None = None
     trades: pd.DataFrame | None = None
+    ruined_at: pd.Timestamp | None = None  # date ou le capital est tombe a zero (levier, vente a decouvert)
 
     def metrics(self, start=None, end=None) -> dict:
         r = self.returns.loc[start:end]
@@ -136,6 +140,9 @@ def run_backtest(prices: pd.DataFrame, target_weights: pd.DataFrame, config: Bac
                          "est un biais d'anticipation (look-ahead).")
     prices = prices.sort_index()
     tw = target_weights.reindex(index=prices.index, columns=prices.columns)
+    if target_weights.notna().any(axis=None) and not tw.notna().any(axis=None):
+        raise ValueError("Aucune date ni aucun actif commun entre les poids cibles et les prix : verifier le fuseau "
+                         "horaire et les symboles (le backtest resterait en cash sans le dire).")
     # Un jour sans cotation, le signal d'un actif est souvent NaN : on reprend sa derniere cible connue au lieu
     # de la lire comme "poids 0" (ce qui ferait vendre l'actif chaque week-end dans un panel a calendriers mixtes).
     # Les NaN des jours cotes (periode de chauffe d'un indicateur) restent inchanges.
@@ -145,6 +152,10 @@ def run_backtest(prices: pd.DataFrame, target_weights: pd.DataFrame, config: Bac
     R = rets.fillna(0.0).to_numpy()
     vol = rets.rolling(21, min_periods=5).std().shift(1).fillna(0.02).to_numpy()
     T, N = R.shape
+    if not np.isfinite(R).all():
+        t, i = np.argwhere(~np.isfinite(R))[0]
+        raise ValueError(f"Rendement infini pour {prices.columns[i]} le {prices.index[t].date()} : prix nul dans les donnees.")
+    ruined_at = None
 
     # Le signal decide en t devient la cible executee en t+lag.
     target = tw.shift(cfg.execution_lag).to_numpy()
@@ -163,11 +174,17 @@ def run_backtest(prices: pd.DataFrame, target_weights: pd.DataFrame, config: Bac
     for t in range(T):
         # 1) rendement de la barre t avec les poids detenus
         port_r = float(w @ R[t])
+        if port_r <= -1:
+            # Capital perdu en entier. Continuer inverserait le signe du capital et des poids (faux gains).
+            ruined_at = prices.index[t]
+            gross[t] = net[t] = -1.0
+            W[t] = w
+            log.warning("capital epuise le %s : la strategie s'arrete", ruined_at.date())
+            break
         gross[t] = port_r
         # 2) derive des poids avec les prix
         growth = w * (1 + R[t])
-        denom = 1 + port_r
-        w_drift = growth / denom if denom != 0 else growth
+        w_drift = growth / (1 + port_r)
         # radiation : un titre qui ne cote plus est solde (poids -> 0, valeur passee en cash)
         dead = dead_mask[t]
         w_drift = np.where(dead & (np.abs(w_drift) > 0), 0.0, w_drift)
@@ -211,6 +228,7 @@ def run_backtest(prices: pd.DataFrame, target_weights: pd.DataFrame, config: Bac
         config=cfg,
         benchmark=benchmark.reindex(idx) if benchmark is not None else None,
         trades=pd.DataFrame(trade_rows),
+        ruined_at=ruined_at,
     )
     return res
 

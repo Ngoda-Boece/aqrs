@@ -4,6 +4,7 @@ Le veto est deterministe : il compare des chiffres calcules par le moteur aux se
 """
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from pydantic import BaseModel
@@ -36,15 +37,16 @@ def evaluate(metrics_oos: dict, risk: dict, limits: dict | None = None, subject:
     checks: list[LimitCheck] = []
 
     def chk(name: str, value, thr: float, cmp: str) -> None:
-        if value is None:
-            # Valeur manquante : on bloque par prudence (on ne peut pas prouver le respect de la limite).
+        if value is None or not math.isfinite(float(value)):
+            # Valeur manquante ou NaN (NaN > seuil est toujours faux) : on bloque par prudence (on ne peut pas prouver le respect de la limite).
             checks.append(LimitCheck(limit=name, value=None, threshold=thr, breached=True, comparison=cmp))
             return
         v = float(value)
         breached = (v > thr) if cmp == "<=" else (v < thr)
         checks.append(LimitCheck(limit=name, value=v, threshold=thr, breached=breached, comparison=cmp))
 
-    chk("max_drawdown", abs(metrics_oos.get("max_drawdown", 0) or 0), L["max_drawdown"], "<=")
+    mdd = metrics_oos.get("max_drawdown")
+    chk("max_drawdown", abs(mdd) if mdd is not None else None, L["max_drawdown"], "<=")
     chk("var_95_daily", risk.get("var_95_hist"), L["var_95_daily"], "<=")
     chk("es_975_daily", risk.get("es_975"), L["es_975_daily"], "<=")
     chk("annual_volatility", metrics_oos.get("ann_vol"), L["annual_volatility"], "<=")

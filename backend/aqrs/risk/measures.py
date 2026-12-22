@@ -148,7 +148,8 @@ def risk_report(r: pd.Series, bench: pd.Series | None = None, weights: pd.Series
         rep["correlation_bench"] = float(pd.concat([r, bench], axis=1).dropna().corr().iloc[0, 1])
     if weights is not None and asset_info is not None:
         rep["stress"] = stress_test(weights, asset_info).reset_index().to_dict(orient="records")
-        rep["worst_stress_loss"] = float(min(0.0, min(s["portfolio_return"] for s in rep["stress"])))
+        # np.min propage un NaN ; min(0.0, nan) rendrait 0, donc "aucune perte".
+        rep["worst_stress_loss"] = float(np.min([0.0, *(s["portfolio_return"] for s in rep["stress"])]))
         rep["gross_leverage"] = float(weights.abs().sum())
         rep["max_single_weight"] = float(weights.abs().max())
     return rep

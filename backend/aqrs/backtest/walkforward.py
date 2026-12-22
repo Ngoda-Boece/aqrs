@@ -97,6 +97,9 @@ def monte_carlo_bootstrap(r: pd.Series, n_sims: int = 1000, horizon: int = 252, 
     """Simulation par bootstrap en blocs des rendements : distribution des rendements et drawdowns a horizon."""
     x = r.dropna().to_numpy()
     rng = np.random.default_rng(seed)
+    if len(x) < 2:
+        raise ValueError("Pas assez de rendements pour une simulation par bootstrap")
+    block = min(block, len(x) // 2) if len(x) <= block else block
     nb = int(np.ceil(horizon / block))
     finals, mdds = np.empty(n_sims), np.empty(n_sims)
     for i in range(n_sims):
@@ -116,10 +119,11 @@ def random_signal_benchmark(prices: pd.DataFrame, weights: pd.DataFrame, n: int 
     rng = np.random.default_rng(seed)
     base = M.sharpe(run_backtest(prices, weights, config).returns)
     sharpes = []
+    margin = min(63, len(weights) // 3)
     for _ in range(n):
         perm = weights.copy()
         # permutation circulaire dans le temps : conserve la structure des poids mais detruit le lien avec les prix
-        shift = int(rng.integers(63, len(weights) - 63))
+        shift = int(rng.integers(margin, len(weights) - margin))
         perm[:] = np.roll(weights.to_numpy(), shift, axis=0)
         sharpes.append(M.sharpe(run_backtest(prices, perm, config).returns))
     sharpes = np.array(sharpes)

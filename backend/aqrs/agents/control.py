@@ -31,7 +31,7 @@ class RiskManagerAgent(Agent):
 
         def fb() -> RiskOpinion:
             return RiskOpinion(opinion=decision.summary,
-                               main_risks=[f"{c.limit} = {c.value:.4g} (seuil {c.threshold})" for c in decision.checks
+                               main_risks=[f"{c.limit} = {'n/d' if c.value is None else format(c.value, '.4g')} (seuil {c.threshold})" for c in decision.checks
                                            if c.breached][:4] or ["Aucune limite depassee ; surveiller le drawdown et la VaR."])
 
         opinion = self.think("Tu es risk manager independant. Francais. Tu ne peux pas modifier la decision chiffree.",

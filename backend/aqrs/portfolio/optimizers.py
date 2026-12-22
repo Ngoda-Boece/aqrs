@@ -11,6 +11,10 @@ from scipy.cluster.hierarchy import leaves_list, linkage
 from scipy.optimize import minimize
 from scipy.spatial.distance import squareform
 
+from ..core.logs import get_logger
+
+log = get_logger("portfolio.optimizers")
+
 
 # ---------- estimation ----------
 def sample_cov(returns: pd.DataFrame, periods: int = 252) -> pd.DataFrame:
@@ -211,7 +215,11 @@ def portfolio_stats(w: pd.Series, returns: pd.DataFrame, periods: int = 252) -> 
 
 def rolling_optimization_weights(prices: pd.DataFrame, method: str, lookback: int = 252, rebalance: str = "M",
                                  **kw) -> pd.DataFrame:
-    """Poids cibles recalcules a chaque fin de periode avec les `lookback` derniers rendements uniquement."""
+    """Poids cibles recalcules a chaque fin de periode avec les `lookback` derniers rendements uniquement.
+
+    Une optimisation en echec laisse les poids precedents ; les dates concernees sont dans `attrs["failed"]`.
+    """
+    failed: list[dict] = []
     rets = prices.pct_change(fill_method=None)
     W = pd.DataFrame(np.nan, index=prices.index, columns=prices.columns)
     ends = prices.groupby(pd.Grouper(freq={"M": "ME", "Q": "QE", "W": "W"}[rebalance])).tail(1).index
@@ -224,8 +232,14 @@ def rolling_optimization_weights(prices: pd.DataFrame, method: str, lookback: in
             continue
         try:
             w = optimize(method, window, **dict(kw))
-        except Exception:
+        except Exception as exc:
+            failed.append({"date": str(t.date()), "error": str(exc)[:200]})
             continue
         W.loc[t] = 0.0
         W.loc[t, w.index] = w.to_numpy()
+    if failed:
+        log.warning("%s : %d rebalancement(s) sans solution, poids precedents gardes (1er : %s)", method, len(failed), failed[0])
+        if W.isna().all(axis=None):
+            raise RuntimeError(f"{method} : aucune optimisation n'a abouti ({failed[0]['error']})")
+    W.attrs["failed"] = failed
     return W
