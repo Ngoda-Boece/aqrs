@@ -38,7 +38,13 @@ def read(limit: int = 500) -> list[dict]:
     p = _path()
     if not p.exists():
         return []
-    return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()[-limit:] if x.strip()]
+    out = []
+    for line in p.read_text(encoding="utf-8").splitlines()[-limit:]:
+        try:
+            out.append(json.loads(line))
+        except ValueError:  # ligne vide ou coupee par un arret brutal : le reste du suivi reste lisible
+            continue
+    return out
 
 
 def summary() -> dict:

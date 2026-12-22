@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from .audit import audit
-from .state import get_store
+from .state import StateUnreadable, get_store
 
 
 class KillSwitchEngaged(RuntimeError):
@@ -12,7 +12,7 @@ class KillSwitchEngaged(RuntimeError):
 
 
 def is_engaged() -> bool:
-    return bool(get_store().get("killswitch", {}).get("engaged", False))
+    return bool(status().get("engaged", False))
 
 
 def engage(reason: str, actor: str = "human") -> dict:
@@ -34,7 +34,11 @@ def release(actor: str = "human") -> dict:
 
 
 def status() -> dict:
-    return get_store().get("killswitch", {"engaged": False})
+    try:
+        return get_store().get("killswitch", {"engaged": False})
+    except StateUnreadable as exc:
+        # Dans le doute, l'arret reste actif : c'est a un humain de le relacher.
+        return {"engaged": True, "reason": str(exc), "actor": "system", "at": None}
 
 
 def guard(action: str) -> None:

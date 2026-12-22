@@ -15,13 +15,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TypeVar
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from ..core.config import load_yaml
 from ..core.logs import get_logger
 from ..core.settings import get_settings
 from . import usage
-from .providers import ProviderError
 from .registry import ModelRegistry, get_registry
 
 log = get_logger("ai.router")
@@ -91,7 +90,7 @@ class ModelRouter:
                 attempts.append({"model": key, "ok": True, "latency_s": round(resp.latency_ms / 1000, 1)})
                 return RoutedResult(parsed, key, entry.provider, True, attempts, resp.tokens_in, resp.tokens_out,
                                     resp.latency_ms)
-            except (ProviderError, ValidationError, json.JSONDecodeError, KeyError) as exc:
+            except Exception as exc:  # reponse d'un serveur local : tout format inattendu mene au modele suivant
                 err = f"{type(exc).__name__}: {str(exc)[:200]}"
                 log.warning("echec modele %s pour %s : %s", key, agent, err)
                 usage.record(agent, key, entry.provider, False, error=err, fallback_from=prev_failed)
