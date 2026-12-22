@@ -73,15 +73,15 @@ def quick_backtest(req: BacktestRequest):
         raise HTTPException(404, "strategie inconnue")
     m = cached_market(42)
     universe = req.universe or (["SYN_PAIR_A", "SYN_PAIR_B"] if req.strategy == "pairs_trading" else DEFAULT_UNIVERSE)
-    panel = m.close_panel(symbols=universe)
-    bench = m.prices[req.benchmark]["adj_close"].pct_change() if req.benchmark else None
     try:
+        panel = m.close_panel(symbols=universe)
+        bench = m.prices[req.benchmark]["adj_close"].pct_change() if req.benchmark else None
         cfg = BacktestConfig(rebalance=req.rebalance, execution_lag=req.execution_lag,
                              costs=CostModel(req.commission_bps, req.spread_bps, req.slippage_bps))
         w = build_weights(req.strategy, panel, **req.params)
         res = run_backtest(panel, w, cfg, bench)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
+    except (ValueError, KeyError, TypeError) as exc:  # actif, frequence ou parametre inconnu
+        raise HTTPException(422, f"Backtest impossible : {exc}") from exc
     sm = res.split_metrics(req.split_date)
     eq = res.equity / res.config.initial_capital
     dd = eq / eq.cummax() - 1

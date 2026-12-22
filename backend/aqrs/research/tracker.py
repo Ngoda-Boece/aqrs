@@ -22,8 +22,15 @@ log = get_logger("research.tracker")
 
 def _clean(obj):
     """Rend un objet serialisable JSON (NaN/inf -> None, types numpy -> Python)."""
-    return json.loads(json.dumps(obj, default=lambda o: o.item() if hasattr(o, "item") else str(o)).replace("NaN", "null")
-                      .replace("-Infinity", "null").replace("Infinity", "null"))
+    if isinstance(obj, dict):
+        return {str(k): _clean(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_clean(v) for v in obj]
+    if hasattr(obj, "tolist"):  # scalaire ou tableau numpy
+        return _clean(obj.tolist())
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    return obj if obj is None or isinstance(obj, (str, int)) else str(obj)
 
 
 def _mlflow_uri() -> str:

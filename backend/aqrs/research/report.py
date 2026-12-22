@@ -85,6 +85,10 @@ def build_markdown(exp: dict) -> str:
     lines += ["## 3-4. Donnees et validation",
               f"Univers : {', '.join(p.get('universe', []))} ; periode {p.get('start')} -> {p.get('end')} ; "
               f"separation in/out-of-sample au **{p.get('split_date')}**.", ""]
+    if p.get("errors"):
+        lines += ["> **Incidents pendant l'experience**", ">", *(f"> - {e}" for e in p["errors"]), ""]
+    if p.get("data_cleaning"):
+        lines += ["Nettoyage applique : " + " ; ".join(f"{s} ({', '.join(a)})" for s, a in p["data_cleaning"].items()) + ".", ""]
     q = p.get("data_quality", {})
     if q:
         lines += ["| Actif | Score qualite | Lignes |", "|---|---:|---:|"]
