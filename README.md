@@ -53,3 +53,14 @@ Sans Docker : laissez `AQRS_DATABASE_URL`, `AQRS_REDIS_URL` et `AQRS_MLFLOW_URI`
 cd backend; uv run pytest; uv run ruff check aqrs tests
 cd ..\frontend; npx tsc --noEmit; npm run build
 ```
+
+## Dépannage
+
+| Symptôme | Cause probable | Que faire |
+|---|---|---|
+| « Arrêt d'urgence actif » sans l'avoir demandé | `backend/var/state.json` est illisible : dans le doute, l'arrêt reste actif | `uv run aqrs killswitch status`, puis `uv run aqrs killswitch release` (l'ancien fichier est gardé en `state.damaged-*.json`) |
+| `Piste d'audit ALTEREE` | Une ligne de `backend/var/audit/audit.jsonl` a été modifiée ou abîmée | `uv run aqrs audit-verify` donne le nombre de lignes valides avant le défaut. Une ligne coupée par un arrêt brutal est réparée seule et gardée dans `audit.damaged.txt` |
+| L'interface n'affiche aucune donnée | L'API n'est pas lancée ou le port 8100 est pris | `uv run aqrs serve` dans `backend`, puis ouvrir http://127.0.0.1:8100/health |
+| Base ou Redis injoignable | Conteneurs arrêtés | `docker compose up -d`, puis `docker compose ps`. Sinon, vider les variables `AQRS_*_URL` pour travailler sans Docker |
+| Données FRED ou Yahoo périmées | Hors ligne : le dernier cache est gardé, avec un avertissement dans `backend/var/logs/aqrs.log` | Rétablir Internet ; un cache de période non terminée est rafraîchi après un jour |
+| Expérience `failed` | Le motif est dans le rapport, section « Incidents », et dans `params.errors` | Corriger la cause et relancer ; l'expérience partielle reste enregistrée |
