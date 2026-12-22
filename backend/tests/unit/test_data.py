@@ -86,4 +86,5 @@ def test_fred_point_in_time_shift():
     idx = pd.date_range("2020-01-01", periods=3, freq="MS", tz="UTC")
     df = pd.DataFrame({"CPIAUCSL": [1.0, 2.0, 3.0]}, index=idx)
     pit = FredConnector.point_in_time(df)
-    assert pit.index[0] == idx[0] + pd.Timedelta(days=14)  # disponible seulement apres publication
+    # L'inflation de janvier (datee du 1er janvier par FRED) parait mi-fevrier, pas mi-janvier.
+    assert pit.index[0] == pd.Timestamp("2020-02-15", tz="UTC")
