@@ -34,6 +34,16 @@ class Dataset:
         return self.source == "synthetic"
 
 
+def guess_asset_class(symbol: str) -> str:
+    """Classe d'actif d'un symbole Yahoo ou CSV. Une crypto prise pour une action sous-estime les stress tests."""
+    s = symbol.upper()
+    if s.endswith(("-USD", "-EUR", "-USDT")):
+        return "crypto"
+    if s.endswith("=X"):
+        return "fx"
+    return "index" if s.startswith("^") else "equity"
+
+
 class MarketDataAgent(Agent):
     name = "market_data"
 
@@ -46,7 +56,7 @@ class MarketDataAgent(Agent):
         market = cached_market(seed) if source == "synthetic" else None
         for sym, df in raw.items():
             cleaned, acts = clean_ohlcv(df)
-            cal = market.spec(sym).calendar if market else ("D" if "-USD" in sym else "B")
+            cal = market.spec(sym).calendar if market else ("D" if guess_asset_class(sym) == "crypto" else "B")
             q = self.tool("data.validate", validate_ohlcv, cleaned, sym, cal)
             prices[sym], quality[sym], actions[sym] = cleaned, q, acts
             if market:
@@ -55,7 +65,7 @@ class MarketDataAgent(Agent):
                 if spec.meta.get("delisted_at"):
                     delisted.append(sym)
             else:
-                info[sym] = {"asset_class": "equity", "sector": "none", "name": sym}
+                info[sym] = {"asset_class": guess_asset_class(sym), "sector": "none", "name": sym}
             if store:
                 from ..data.repository import store_ohlcv, upsert_instrument
 

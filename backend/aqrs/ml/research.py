@@ -62,7 +62,7 @@ def run_ml_experiment(df: pd.DataFrame, model_name: str, horizon: int = 5, n_spl
     oos_prob = pd.Series(np.nan, index=X.index)
     folds, leak_checks, importances = [], [], []
     for k, fold in enumerate(walk_forward_splits(X.index, n_splits=n_splits, label_horizon=horizon, embargo=horizon)):
-        leak = leakage_check(fold.train_idx, fold.test_idx, embargo=horizon, label_horizon=horizon)
+        leak = leakage_check(fold.train_idx, fold.test_idx, embargo=horizon, label_horizon=horizon, full_index=X.index)
         leak_checks.append(leak.model_dump())
         model = make_model(model_name, seed=seed, **(model_params or {}))
         Xtr, ytr = X.loc[fold.train_idx], y.loc[fold.train_idx]

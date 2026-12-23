@@ -109,21 +109,31 @@ def survivorship_check(universe: list[str], delisted_known: list[str], selection
                                    "Le backtest ne voit que les survivants."))
 
 
-def leakage_check(train_index: pd.Index, test_index: pd.Index, embargo: int = 0, label_horizon: int = 1) -> ComplianceCheck:
+def leakage_check(train_index: pd.Index, test_index: pd.Index, embargo: int = 0, label_horizon: int = 1,
+                  full_index: pd.Index | None = None) -> ComplianceCheck:
+    """`full_index` (toutes les dates du jeu de donnees) permet de mesurer l'ecart reel entre entrainement et test.
+    Sans lui, seul le chevauchement direct est verifie."""
     overlap = train_index.intersection(test_index)
     if len(overlap):
         return ComplianceCheck(check="ml_leakage", passed=False, severity="blocking", value=float(len(overlap)),
                                detail=f"{len(overlap)} dates communes entre entrainement et test.")
-    gap = 0
-    if len(train_index) and len(test_index) and train_index.max() < test_index.min():
-        all_idx = train_index.union(test_index)
-        gap = all_idx.get_loc(test_index.min()) - all_idx.get_loc(train_index.max()) - 1
-    ok = True
-    detail = "Pas de chevauchement train/test."
+    if not len(train_index) or not len(test_index):
+        return ComplianceCheck(check="ml_leakage", passed=False, severity="blocking",
+                               detail="Entrainement ou test vide : absence de fuite non demontrable.")
     if train_index.max() >= test_index.min():
-        ok, detail = False, "Des donnees d'entrainement sont posterieures au debut du test."
+        return ComplianceCheck(check="ml_leakage", passed=False, severity="blocking", value=0.0,
+                               detail="Des donnees d'entrainement sont posterieures au debut du test.")
+    announced = f"Purge/embargo annonces : {embargo} barres, horizon des labels {label_horizon}."
+    if full_index is None:
+        return ComplianceCheck(check="ml_leakage", passed=True, severity="blocking",
+                               detail=f"Pas de chevauchement train/test ; ecart reel non mesure. {announced}")
+    gap = int(((full_index > train_index.max()) & (full_index < test_index.min())).sum())
+    # Le dernier label d'entrainement couvre les `label_horizon` barres suivantes : elles doivent etre purgees.
+    ok = gap >= label_horizon
+    detail = ("Pas de chevauchement train/test." if ok else
+              "Les derniers labels d'entrainement contiennent des rendements de la periode de test.")
     return ComplianceCheck(check="ml_leakage", passed=ok, severity="blocking", value=float(gap),
-                           detail=f"{detail} Purge/embargo appliques : {embargo} barres, horizon des labels {label_horizon}.")
+                           detail=f"{detail} Ecart mesure : {gap} barres. {announced}")
 
 
 def cost_check(config: BacktestConfig, gross: pd.Series, net: pd.Series) -> ComplianceCheck:

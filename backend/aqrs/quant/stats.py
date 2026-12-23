@@ -118,6 +118,9 @@ def bootstrap_sharpe_ci(r: pd.Series, n_boot: int = 2000, block: int = 20, perio
     """Intervalle de confiance du Sharpe par bootstrap en blocs (preserve l'autocorrelation de court terme)."""
     x = pd.Series(r).dropna().to_numpy()
     n = len(x)
+    if n < 2:
+        raise ValueError("Pas assez de rendements pour un intervalle de confiance par bootstrap")
+    block = min(block, n // 2) if n <= block else block
     rng = np.random.default_rng(seed)
     n_blocks = int(np.ceil(n / block))
     out = np.empty(n_boot)

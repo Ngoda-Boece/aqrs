@@ -30,7 +30,7 @@ from ..backtest import walkforward as WF
 from ..backtest.engine import BacktestConfig, CostModel, run_backtest
 from ..backtest.strategies import STRATEGIES, build_weights
 from ..core.audit import audit
-from ..core.killswitch import guard
+from ..core.killswitch import KillSwitchEngaged, guard
 from ..core.logs import get_logger
 from ..core.repro import code_version, hash_frame, set_seed
 from ..core.settings import PROJECT_ROOT, get_settings
@@ -110,12 +110,19 @@ def node(n: int, label: str, agent: str):
         def wrapped(state: WState) -> WState:
             if state.get("stop"):
                 return state
-            guard(f"workflow:{label}")
             for attempt in (1, 2):
                 t0 = time.perf_counter()
                 try:
+                    guard(f"workflow:{label}")
                     model = fn(state) or "-"
                     _step(state, n, label, agent, model, ms=round((time.perf_counter() - t0) * 1000), attempt=attempt)
+                    return state
+                except KillSwitchEngaged as exc:
+                    # Pas de relance : on s'arrete ici, et l'experience partielle est tout de meme enregistree.
+                    state["errors"].append(f"etape {n} ({label}) : {exc}")
+                    state["exp"]["conclusion"] = f"Workflow interrompu par l'arret d'urgence a l'etape {n} ({label})."
+                    state["status"], state["stop"] = "failed", True
+                    _step(state, n, label, agent, error=str(exc)[:300])
                     return state
                 except Exception as exc:
                     msg = f"etape {n} ({label}) tentative {attempt} : {type(exc).__name__}: {exc}"
@@ -183,6 +190,9 @@ def s4_validate(state: WState):
     q = {s: {"score": r.score, "rows": r.rows, "issues": [i.model_dump() for i in r.issues if i.severity != "info"]}
          for s, r in ds.quality.items()}
     state["exp"]["params"]["data_quality"] = q
+    cleaning = {s: a for s, a in ds.cleaning_actions.items() if a}
+    if cleaning:
+        state["exp"]["params"]["data_cleaning"] = cleaning
     bad = [s for s, r in ds.quality.items() if not r.ok]
     if bad:
         state["status"], state["stop"] = "failed", True
@@ -232,6 +242,8 @@ def s7_train(state: WState):
     if wf["folds"]:
         chosen = wf["folds"][-1]["chosen_params"]
         state["exp"]["params"]["strategy_params"].update(chosen)
+    else:
+        state["errors"].append("Walk-forward impossible : periode d'entrainement trop courte. Parametres par defaut non optimises.")
     state["exp"]["params"]["walk_forward"] = {
         "n_combinations": wf["n_combinations"], "is_mean": wf["is_vs_oos_sharpe"]["in_sample_mean"],
         "oos_mean": wf["is_vs_oos_sharpe"]["out_of_sample_mean"], "oos_sharpe": wf["oos_metrics"]["sharpe"],
@@ -318,7 +330,7 @@ def s13_report(state: WState) -> WState:
         _step(state, 13, "Production du rapport", "orchestrator", model, ms=round((time.perf_counter() - t0) * 1000))
     except Exception as exc:
         state["errors"].append(f"etape 13 (rapport) : {exc}")
-        state["exp"]["errors"] = state["errors"]
+        _keep_errors(state["exp"], state["errors"])
         state["status"] = "failed"
     return state
 
@@ -354,6 +366,13 @@ def _decide(state: WState) -> None:
                             if exp["data_source"] == "synthetic" else ""))
 
 
+def _keep_errors(exp: dict, errors: list[str]) -> None:
+    """Dans params aussi : la table des experiences n'a pas de colonne pour les erreurs, elles y seraient perdues."""
+    exp["errors"] = errors
+    if errors:
+        exp["params"]["errors"] = list(errors)
+
+
 def _finalize(state: WState) -> str:
     _decide(state)
     exp, req = state["exp"], state["req"]
@@ -372,7 +391,7 @@ def _finalize(state: WState) -> str:
             f"Decision risque : {state.get('risk', {}).get('decision', {}).get('summary')}", Commentary, fb, use_llm=True)
         exp["params"]["commentary"], exp["params"]["commentary_model"] = res.output.model_dump(), res.model
         model = res.model
-    exp["errors"] = state["errors"]
+    _keep_errors(exp, state["errors"])
     return model
 
 
@@ -427,12 +446,16 @@ def run_research(req: ResearchRequest, out_dir=None) -> dict:
     out_dir = out_dir or get_settings().reports_dir
     artifacts = []
     if final.get("result") is not None:
-        md_path, html_path = write_report(exp, final["result"].returns, final.get("bench"), out_dir)
-        exp["report_path"] = str(html_path.relative_to(PROJECT_ROOT)) if html_path.is_relative_to(PROJECT_ROOT) else str(html_path)
-        eq_path = out_dir / f"{exp_id}_equity.csv"
-        pd.DataFrame({"strategy": final["result"].returns, "equity": final["result"].equity,
-                      "benchmark": final.get("bench")}).to_csv(eq_path)
-        artifacts = [md_path, html_path, eq_path]
+        try:
+            md_path, html_path = write_report(exp, final["result"].returns, final.get("bench"), out_dir)
+            exp["report_path"] = str(html_path.relative_to(PROJECT_ROOT)) if html_path.is_relative_to(PROJECT_ROOT) else str(html_path)
+            eq_path = out_dir / f"{exp_id}_equity.csv"
+            pd.DataFrame({"strategy": final["result"].returns, "equity": final["result"].equity,
+                          "benchmark": final.get("bench")}).to_csv(eq_path)
+            artifacts = [md_path, html_path, eq_path]
+        except Exception as exc:  # disque plein, fichier ouvert ailleurs : les resultats restent enregistres en base
+            log.error("rapport de %s non ecrit : %s", exp_id, traceback.format_exc())
+            _keep_errors(exp, [*exp.get("errors", []), f"Rapport non ecrit : {type(exc).__name__}: {exc}"])
     run_id, uri = tracker.log_to_mlflow(exp, artifacts)
     exp["mlflow_run_id"] = run_id
     exp["params"]["mlflow_uri"] = uri

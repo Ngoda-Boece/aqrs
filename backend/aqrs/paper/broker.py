@@ -10,6 +10,7 @@ on ne peut jamais executer a un prix futur.
 """
 from __future__ import annotations
 
+import math
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -58,6 +59,8 @@ class PaperBroker:
     @classmethod
     def open_account(cls, name: str, initial_cash: float, prices: pd.DataFrame, strategy: str | None = None,
                      start_index: int = 0, **kw) -> PaperBroker:
+        if not 0 <= start_index < len(prices):
+            raise ValueError("Date de depart en dehors des prix disponibles")
         init_db()
         acc_id = f"PA-{uuid.uuid4().hex[:8]}"
         with session_scope() as s:
@@ -110,6 +113,8 @@ class PaperBroker:
         if day != self._today:
             self._today, self._orders_today = day, 0
         status, fill, fees, reason = "rejected", None, 0.0, None
+        if not math.isfinite(quantity):
+            quantity = 0.0  # refuse plus bas ; NaN passe toutes les comparaisons et rendrait le solde illisible
         try:
             if is_engaged():
                 raise KillSwitchEngaged("Arret d'urgence actif")
@@ -185,6 +190,8 @@ class PaperBroker:
 
     # ----- horloge -----
     def step(self, n: int = 1) -> dict:
+        if n < 0:
+            raise ValueError("L'horloge ne recule pas : revenir en arriere permettrait de trader en connaissant la suite.")
         self.clock = min(self.clock + n, len(self.prices) - 1)
         eq = self.equity()
         with session_scope() as s:

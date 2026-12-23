@@ -35,6 +35,20 @@ class QualityReport(BaseModel):
 
 
 REQUIRED = ["open", "high", "low", "close", "volume"]
+# Les jours feries d'une bourse font 3 a 4 % des jours ouvres : au-dela de 5 %, il manque vraiment des donnees.
+MAX_MISSING = {"B": 0.05}
+MAX_CONSECUTIVE_MISSING = 10  # deux semaines d'affilee : un trou, pas des jours feries
+
+
+def _incomplete_rows(df: pd.DataFrame) -> pd.Series:
+    """Lignes avec une valeur absente ou infinie. adj_close compte : c'est lui qui sert aux calculs."""
+    cols = REQUIRED + (["adj_close"] if "adj_close" in df else [])
+    return pd.Series(~np.isfinite(df[cols].to_numpy(dtype=float)).all(axis=1), index=df.index)
+
+
+def _longest_run(expected: pd.DatetimeIndex, missing: pd.DatetimeIndex) -> int:
+    absent = pd.Series(expected.isin(missing))
+    return int(absent.groupby((~absent).cumsum()).sum().max()) if len(absent) else 0
 
 
 def validate_ohlcv(df: pd.DataFrame, symbol: str, calendar: str = "B", z_outlier: float = 12.0) -> QualityReport:
@@ -68,12 +82,12 @@ def validate_ohlcv(df: pd.DataFrame, symbol: str, calendar: str = "B", z_outlier
         if len(df) > 2:
             expected = (pd.bdate_range if calendar == "B" else pd.date_range)(df.index.min(), df.index.max(), tz=df.index.tz)
             missing = expected.difference(df.index)
-            sev: Severity = "warning" if len(missing) < 0.02 * len(expected) else "error"
+            tolerated = len(missing) < MAX_MISSING.get(calendar, 0.02) * len(expected)
+            sev: Severity = "warning" if tolerated and _longest_run(expected, missing) <= MAX_CONSECUTIVE_MISSING else "error"
             add("missing_bars", sev, missing, f"Barres manquantes vs calendrier {calendar} "
                 f"({len(missing)}/{len(expected)} ; les jours feries expliquent une partie des ecarts)")
 
-    num = df[REQUIRED]
-    add("nan_values", "error", num.isna().any(axis=1), "Valeurs manquantes (NaN)")
+    add("nan_values", "error", _incomplete_rows(df), "Valeurs manquantes (NaN) ou infinies")
     is_rate = (df["close"] < 30).all() and (df["volume"] == 0).all()
     if not is_rate:
         add("non_positive_price", "error", (df[["open", "high", "low", "close"]] <= 0).any(axis=1), "Prix <= 0")
@@ -126,7 +140,7 @@ def clean_ohlcv(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     if dup.any():
         out = out[~dup]
         actions.append(f"{int(dup.sum())} doublons supprimes (derniere valeur conservee)")
-    nan_rows = out[REQUIRED].isna().any(axis=1)
+    nan_rows = _incomplete_rows(out)
     if nan_rows.any():
         out = out[~nan_rows]
         actions.append(f"{int(nan_rows.sum())} lignes avec NaN supprimees")

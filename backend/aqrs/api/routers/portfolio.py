@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from ...agents.researchers import PortfolioManagerAgent
@@ -91,7 +91,8 @@ def _compare_job(req: CompareRequest) -> dict:
     panel = m.close_panel(symbols=req.assets)
     res = PortfolioManagerAgent().compare_methods(panel, req.methods, split=req.split_date, max_weight=req.max_weight)
     return clean({k: {"metrics": v["metrics"], "equity": series(v["result"].equity / v["result"].config.initial_capital, 5, 3),
-                      "attribution": records(v["attribution"].round(5))} for k, v in res.items()})
+                      "attribution": records(v["attribution"].round(5)), "failed_rebalances": v["failed_rebalances"]}
+                  for k, v in res.items()})
 
 
 @router.post("/portfolio/compare")
@@ -187,7 +188,10 @@ def paper_manual(req: ManualAccount):
     m = cached_market(42)
     panel = m.close_panel(symbols=req.assets)
     start_i = int(panel.index.searchsorted(pd.Timestamp(req.start, tz="UTC")))
-    b = PaperBroker.open_account(req.name, req.initial_cash, panel, strategy="manuel", start_index=start_i)
+    try:
+        b = PaperBroker.open_account(req.name, req.initial_cash, panel, strategy="manuel", start_index=start_i)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     BROKERS[b.account_id] = b
     b.step(0)
     return clean({"account_id": b.account_id, "state": b.equity(), "date": str(b.now.date())})
@@ -214,7 +218,7 @@ def paper_order(acc_id: str, req: OrderRequest):
 
 
 @router.post("/paper/accounts/{acc_id}/step")
-def paper_step(acc_id: str, days: int = 1):
+def paper_step(acc_id: str, days: int = Query(1, ge=0)):
     b = BROKERS.get(acc_id)
     if not b:
         raise HTTPException(404, "compte manuel inconnu")

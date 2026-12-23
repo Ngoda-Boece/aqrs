@@ -6,7 +6,8 @@ name: aqrs
 
 services:
   timescaledb:
-    image: timescale/timescaledb:latest-pg16
+    # Empreinte de l'image deja utilisee : "latest" seul changerait de version (et de format) au prochain pull.
+    image: timescale/timescaledb:latest-pg16@sha256:322ae364eca3321cf2a48f1ef31213b87843413b3cf8feeebf54e999a26bb731
     environment:
       POSTGRES_USER: aqrs
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aqrs}

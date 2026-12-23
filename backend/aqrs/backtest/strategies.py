@@ -31,7 +31,8 @@ def equal_weight(prices: pd.DataFrame) -> pd.DataFrame:
 
 
 def inverse_vol(prices: pd.DataFrame, lookback: int = 63) -> pd.DataFrame:
-    iv = 1 / _vol(prices, lookback)
+    # Volatilite nulle (cours fige) : actif ecarte. Un poids infini mettrait tout le portefeuille en cash.
+    iv = 1 / _vol(prices, lookback).replace(0.0, np.nan)
     return iv.div(iv.sum(axis=1), axis=0).fillna(0.0)
 
 

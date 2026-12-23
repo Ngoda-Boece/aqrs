@@ -107,5 +107,5 @@ class PortfolioManagerAgent(Agent):
             W = self.tool("portfolio.rolling", O.rolling_optimization_weights, panel, m, lookback, "M", max_weight=max_weight)
             res = self.tool("backtest.run", run_backtest, panel, W, cfg)
             out[m] = {"result": res, "metrics": res.split_metrics(split) if split else res.metrics(),
-                      "attribution": attribution(res, panel)}
+                      "attribution": attribution(res, panel), "failed_rebalances": W.attrs.get("failed", [])}
         return out

@@ -94,7 +94,7 @@ flowchart LR
 
 Measured on an i7-1355U laptop, 16 GB RAM, no usable GPU. Details in [`documentation/DEMO_REPORT.md`](documentation/DEMO_REPORT.md), which gives the status of every feature (done, partial, prototype, simulation, not implemented).
 
-- **85 backend tests** pass (unit, anti-bias, integration: workflow, vetoes, kill switch, AI fallback, API); `ruff` reports nothing. Both run in CI.
+- **117 backend tests** pass (unit, anti-bias, integration: workflow, vetoes, kill switch, AI fallback, API); `ruff` reports nothing. Both run in CI.
 - **Reproducible**: a second run in an isolated environment gives the same global fingerprint (`b5b3752754c8cd17`), manifests identical line by line.
 - **Interface**: 15 pages visited by Playwright at 1440×900, 0 console errors, 0 HTTP errors.
 - Code coverage 76 % at the time of the report, with the weak spots listed (network connectors, some ML research modules).

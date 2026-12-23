@@ -20,6 +20,7 @@ class CSVConnector(DataConnector):
     def fetch_ohlcv(self, symbols: list[str], start: str, end: str) -> dict[str, pd.DataFrame]:
         out = {}
         for sym in symbols:
-            df = normalise(pd.read_csv(self.directory / f"{sym}.csv"), "CSV")
+            # Trie : un fichier du plus recent au plus ancien donnerait une periode vide ou une erreur.
+            df = normalise(pd.read_csv(self.directory / f"{sym}.csv"), "CSV").sort_index()
             out[sym] = df.loc[pd.Timestamp(start, tz="UTC"): pd.Timestamp(end, tz="UTC")]
         return out
