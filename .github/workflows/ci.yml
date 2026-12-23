@@ -1,7 +1,8 @@
-name: tests
+name: CI
 
 on:
   push:
+    branches: [master, main]
   pull_request:
 
 permissions:
@@ -14,18 +15,23 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    env:
+      AQRS_AI_MODE: none
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - run: uv sync --frozen --extra dev
-      - run: uv run --frozen --extra dev ruff check aqrs tests
-      - run: uv run --frozen --extra dev pytest
+      - run: uv python install 3.12
+      - run: uv sync --extra dev --locked
+      - name: Lint
+        run: uv run ruff check aqrs tests
+      - name: Tests (unit, anti-bias, integration)
+        run: uv run pytest -q
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: frontend

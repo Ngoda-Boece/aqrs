@@ -1,0 +1,4 @@
+# Generated outputs: keep them out of GitHub's language statistics and diffs.
+reports/** linguist-generated
+demo/outputs/** linguist-generated
+documentation/** linguist-documentation
